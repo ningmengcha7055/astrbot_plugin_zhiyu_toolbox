@@ -1,0 +1,16 @@
+name: astrbot_plugin_zhiyu_toolbox
+display_name: 知喻工具箱
+short_desc: 状态卡、发言清洗、发送节流和群聊总闸
+desc: >-
+  知喻的多功能工具箱：群聊状态卡、发送前清洗、发言限流、群聊总闸和 WebUI 控制台。
+  管理口令和面板修改都即时生效，管理员按真实 QQ 号校验。
+version: 1.11.10
+author: 知喻
+repo: https://github.com/ningmengcha7055/astrbot_plugin_zhiyu_toolbox
+astrbot_version: ">=4.27.0"
+support_platforms:
+  - aiocqhttp
+tags:
+  - 工具
+  - 状态
+  - 群聊

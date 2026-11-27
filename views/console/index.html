@@ -1,0 +1,1764 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="light dark" />
+<title>工具箱控制台</title>
+<style>
+  :root {
+    /* 核心主题变量（7 套主题由 JS 覆盖这 10 项，务必保留原名） */
+    --bg: #f4f6fa; --card: #ffffff; --line: #dfe5ef; --txt: #1f2733;
+    --sub: #5d6675; --brand: #3b82f6; --ok: #16a34a; --bad: #dc2626;
+    --chip: #eef2f9; --hover: #f0f4fb;
+    --theme-brand: var(--brand); --theme-ok: var(--ok); --theme-bad: var(--bad);
+    /* 精修派生令牌 */
+    --hair:        color-mix(in srgb, var(--line) 62%, transparent);
+    --hair-strong: color-mix(in srgb, var(--line) 92%, transparent);
+    --brand-soft:  color-mix(in srgb, var(--brand) 11%, var(--card));
+    --brand-line:  color-mix(in srgb, var(--brand) 34%, transparent);
+    --elev-1: 0 1px 2px rgba(0,0,0,.04);
+    --elev-2: 0 2px 6px rgba(0,0,0,.055), 0 1px 2px rgba(0,0,0,.03);
+    --elev-3: 0 12px 28px rgba(0,0,0,.11), 0 3px 8px rgba(0,0,0,.06);
+    --ease: cubic-bezier(.22,1,.36,1);
+    --radius: 14px; --radius-sm: 10px; --radius-xs: 7px;
+    --transition: 180ms var(--ease);
+    --font: "Inter", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f1115; --card: #17191f; --line: #2b303a; --txt: #e8ebf2;
+      --sub: #9aa4b4; --brand: #6c9bff; --ok: #34d399; --bad: #f87171;
+      --chip: #1e222b; --hover: #232833;
+      --elev-1: 0 1px 2px rgba(0,0,0,.4);
+      --elev-2: 0 2px 8px rgba(0,0,0,.5);
+      --elev-3: 0 16px 36px rgba(0,0,0,.6);
+    }
+  }
+  html[data-theme="dark"] {
+    --bg: #0f1115; --card: #17191f; --line: #2b303a; --txt: #e8ebf2;
+    --sub: #9aa4b4; --brand: #6c9bff; --ok: #34d399; --bad: #f87171;
+    --chip: #1e222b; --hover: #232833;
+    --elev-1: 0 1px 2px rgba(0,0,0,.4);
+    --elev-2: 0 2px 8px rgba(0,0,0,.5);
+    --elev-3: 0 16px 36px rgba(0,0,0,.6);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important; scroll-behavior: auto !important;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 26px 20px 96px; background: var(--bg); color: var(--txt);
+         font: 14px/1.5 var(--font); -webkit-font-smoothing: antialiased;
+         font-variant-numeric: tabular-nums;
+         transition: background var(--transition), color var(--transition); }
+  .wrap { max-width: 1000px; margin: 0 auto; }
+
+  /* ---- Header：几何品牌标记 + 紧凑排版 ---- */
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 650; letter-spacing: -.02em;
+              display: inline-flex; align-items: center; gap: 10px; }
+  header h1::before { content: ""; width: 18px; height: 18px; border-radius: 6px; flex: none;
+    background: linear-gradient(140deg, var(--brand) 0%, color-mix(in srgb, var(--brand) 45%, #fff) 100%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.28), 0 1px 4px var(--brand-line);
+    position: relative; }
+  header h1::after { content: ""; position: absolute; left: 8px; top: 0; }
+  .badge { font: 600 11px/1 var(--font); letter-spacing: .02em; background: var(--chip);
+           border: 1px solid var(--hair); border-radius: 999px; padding: 5px 9px; color: var(--sub); }
+  .spacer { flex: 1; }
+  .header-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  button { font: 500 13px/1 var(--font); cursor: pointer; border-radius: var(--radius-xs);
+           border: 1px solid var(--hair-strong); background: var(--card); color: var(--txt);
+           padding: 9px 14px; transition: all var(--transition);
+           display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+  button:hover { background: var(--hover); border-color: var(--brand-line); }
+  button:active { transform: translateY(0); }
+  button.primary { background: var(--brand); border-color: transparent; color: #fff;
+                   box-shadow: 0 1px 3px var(--brand-line); }
+  button.primary:hover { filter: brightness(1.07); box-shadow: 0 3px 12px var(--brand-line); }
+  button.danger { background: var(--bad); border-color: transparent; color: #fff; }
+  button.danger:hover { filter: brightness(1.07); }
+  button:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+  .search-box { position: relative; flex: 1; min-width: 180px; max-width: 300px; }
+  .search-box input { width: 100%; padding: 9px 12px 9px 35px; border-radius: var(--radius-xs);
+                      border: 1px solid var(--hair-strong); background: var(--card);
+                      color: var(--txt); font: 13px var(--font); transition: border-color var(--transition), box-shadow var(--transition); }
+  .search-box input::placeholder { color: var(--sub); }
+  .search-box input:focus { outline: none; border-color: var(--brand-line);
+                            box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 16%, transparent); }
+  .search-box svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+                    width: 15px; height: 15px; color: var(--sub); pointer-events: none; }
+  .search-box .clear-btn { position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
+                           width: 20px; height: 20px; border: none; background: transparent; color: var(--sub);
+                           padding: 0; display: none; align-items: center; justify-content: center; }
+  .search-box .clear-btn:hover { color: var(--txt); background: var(--hover); border-radius: 50%; }
+  .search-box.has-text .clear-btn { display: flex; }
+
+  .card { background: var(--card); border: 1px solid var(--hair); border-radius: var(--radius);
+          padding: 20px; margin-bottom: 16px; box-shadow: var(--elev-1);
+          animation: fadeInUp .4s var(--ease) both; }
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .card:hover { box-shadow: var(--elev-2); }
+  .card h2 { font-size: 15px; margin: 0 0 14px; color: var(--txt); font-weight: 650;
+             letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
+
+  /* ---- 实时状态：发丝卡片 + 等宽数字 + 主次分层 ---- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 10px; }
+  .stat { background: var(--card); border: 1px solid var(--hair); border-radius: var(--radius-sm);
+          padding: 15px 14px; transition: all var(--transition); position: relative; overflow: hidden; }
+  .stat::before { content: ""; position: absolute; left: 14px; top: 0; width: 18px; height: 2px;
+                  border-radius: 0 0 2px 2px; background: var(--brand); opacity: .55; }
+  .stat:hover { transform: translateY(-2px); border-color: var(--brand-line); box-shadow: var(--elev-2); }
+  .stat .k { font-size: 11px; font-weight: 500; color: var(--sub); letter-spacing: .03em; }
+  .stat .v { font-size: 21px; font-weight: 650; letter-spacing: -.03em; margin-top: 7px;
+             color: var(--txt); font-variant-numeric: tabular-nums; }
+  .stat .v.accent { color: var(--brand); }
+  .stat .trend { position: absolute; right: 12px; top: 12px; font: 600 10px/1 var(--font);
+                 opacity: 0; transition: opacity var(--transition); display: flex; align-items: center; gap: 2px; }
+  .stat:hover .trend { opacity: 1; }
+  .stat .trend.up { color: var(--ok); }
+  .stat .trend.down { color: var(--bad); }
+  #stats .stat.model-wide { grid-column: 2 / -1; width: fit-content; max-width: 100%; min-width: 160px; }
+  #stats .stat.model-wide .v { word-break: normal; overflow-wrap: break-word; font-size: 15px; letter-spacing: -.01em; }
+  .skeleton { background: linear-gradient(90deg, var(--chip) 25%, var(--hover) 50%, var(--chip) 75%);
+              background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: var(--radius-xs); }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  .stat.skeleton { padding: 15px 14px; }
+  .stat.skeleton .k { height: 11px; width: 60%; margin-bottom: 9px; }
+  .stat.skeleton .v { height: 21px; width: 40%; }
+
+  .gate-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .gate-state { font-weight: 600; }
+  .gate-state.on { color: var(--ok); }
+  .gate-state.off { color: var(--bad); }
+  fieldset { border: 1px solid var(--hair); border-radius: var(--radius-sm); margin: 0 0 12px; padding: 10px 14px 14px; }
+  legend { font-size: 13px; font-weight: 650; color: var(--txt); padding: 0 6px; }
+  .item { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--hair);
+          border-left: 2px solid var(--brand); border-radius: var(--radius-sm); background: var(--chip);
+          transition: box-shadow var(--transition), border-color var(--transition); }
+  .item.hidden { display: none !important; }
+  .item.highlight { box-shadow: 0 0 0 2px var(--brand-line); border-color: var(--brand-line); }
+  .item mark { background: color-mix(in srgb, var(--brand) 28%, transparent); padding: 0 2px; border-radius: 3px; }
+  .item label.t { display: block; font-size: 13px; font-weight: 650; color: var(--txt); margin-bottom: 6px; }
+  .item .hint { font-size: 12px; line-height: 1.55; color: var(--sub); margin-bottom: 9px; }
+  input[type=text], input[type=number], textarea, select {
+    width: 100%; font: 13px var(--font); color: var(--txt); background: var(--card);
+    border: 1px solid var(--hair-strong); border-radius: var(--radius-xs); padding: 10px 12px;
+    transition: border-color var(--transition), box-shadow var(--transition); }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--brand-line);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 15%, transparent); }
+  textarea { min-height: 58px; resize: vertical; }
+  .switch { display: flex; align-items: center; gap: 8px; }
+  .switch input { width: 18px; height: 18px; accent-color: var(--brand); }
+  .actions { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
+
+  #toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%) translateY(20px);
+           background: var(--txt); color: var(--bg); border-radius: 9px; padding: 11px 20px;
+           opacity: 0; pointer-events: none; transition: all .3s var(--ease);
+           box-shadow: var(--elev-3); z-index: 1000; font-weight: 500; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.err { background: var(--bad); color: #fff; }
+  .muted { color: var(--sub); font-size: 12px; }
+  .diag { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--chip);
+          border: 1px dashed var(--hair-strong); border-radius: var(--radius-xs); padding: 7px 10px;
+          margin-bottom: 12px; color: var(--sub); word-break: break-all; display: none; }
+  .diag.show { display: block; animation: fadeIn .2s var(--ease); }
+  .diag.bad { color: var(--bad); border-color: var(--bad); }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  details.card > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px;
+                           padding: 2px 0 11px; border-bottom: 1px solid var(--hair); }
+  details.card[open] > summary { margin-bottom: 14px; }
+  details.card > summary:hover { color: var(--brand); }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card > summary::before { content: "\25B8"; color: var(--brand); font-size: 16px;
+                                   display: inline-block; transition: transform var(--transition); }
+  details.card[open] > summary::before { transform: rotate(90deg); }
+  details.card > summary h2 { margin: 0; font-size: 16px; font-weight: 650; color: var(--txt); letter-spacing: -.01em; }
+  .sum-note { font-size: 12px; color: var(--sub); font-weight: 400; }
+  .sub { font-size: 13px; font-weight: 650; color: var(--txt); margin: 20px 0 10px;
+         padding-left: 10px; border-left: 3px solid var(--brand); }
+  .cfg { border: 1px solid var(--hair); border-radius: var(--radius-sm); margin: 0 0 10px; padding: 6px 14px; }
+  .cfg-title { font-size: 14px; font-weight: 650; color: var(--txt); padding: 6px 0; }
+
+  /* ---- 功能小卡：描边编号胶囊 ---- */
+  .mini-card { border: 1px solid var(--hair); border-radius: var(--radius-sm); background: var(--card);
+               padding: 18px 18px 20px; margin: 0 0 16px; animation: fadeInUp .4s var(--ease) both; }
+  .mini-card:last-child { margin-bottom: 0; }
+  .mini-card[data-z-collapsed="1"] { padding-bottom: 18px; }
+  .mini-card[data-z-collapsed="1"] > :not(.mini-title) { display: none !important; }
+  .mini-title { display: flex; align-items: center; gap: 9px; margin: 0 0 5px;
+                font-size: 14px; font-weight: 650; color: var(--txt); letter-spacing: -.01em;
+                cursor: pointer; user-select: none; }
+  .mini-title::after { content: "▾"; margin-left: auto; color: var(--sub); font-size: 12px;
+                       flex: none; transition: transform .2s var(--ease); }
+  .mini-card[data-z-collapsed="1"] .mini-title::after { content: "▸"; }
+  .mini-title .no { display: inline-flex; align-items: center; justify-content: center;
+                    width: 24px; height: 24px; border-radius: 7px; font: 600 12px/1 var(--font);
+                    background: var(--brand-soft); color: var(--brand);
+                    border: 1px solid var(--brand-line); flex: none; }
+  .mini-hint { margin: 0 0 13px; font-size: 12px; line-height: 1.55; color: var(--sub); }
+  .toggle-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+                padding: 12px 0 8px; margin: 0; border: none; background: transparent; }
+  .toggle-row:not(:first-child) { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--hair); }
+  .tgl { position: relative; width: 50px; height: 27px; flex: none; }
+  .tgl input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+               opacity: 0; cursor: pointer; z-index: 2; }
+  .tgl .track { position: absolute; inset: 0; border-radius: 999px; background: var(--line);
+                transition: background var(--transition); box-shadow: inset 0 0 0 1px var(--hair); }
+  .tgl .track::after { content: ""; position: absolute; top: 3px; left: 3px;
+                       width: 21px; height: 21px; border-radius: 50%; background: #fff;
+                       transition: transform var(--transition), box-shadow var(--transition);
+                       box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .tgl input:checked + .track { background: var(--brand); box-shadow: none; }
+  .tgl input:checked + .track::after { transform: translateX(23px); }
+  .tgl input:focus-visible + .track { box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 30%, transparent); }
+  .toggle-text { font-size: 13px; font-weight: 600; color: var(--txt); transition: color var(--transition); }
+  .toggle-text.off { color: var(--sub); }
+  .switch-inline { display: flex; align-items: center; gap: 10px; }
+
+  /* ---- 悬浮保存栏 ---- */
+  .savebar { position: fixed; right: 22px; bottom: 22px; z-index: 900;
+             margin: 0; padding: 8px; background: var(--card); border: 1px solid var(--hair);
+             border-radius: 15px; box-shadow: var(--elev-3); display: flex; gap: 7px; flex-wrap: wrap; }
+  .savebar button { width: 44px; height: 44px; border-radius: 10px; padding: 0; border: none;
+                    background: var(--chip); color: var(--txt); border-radius: 50%; }
+  .savebar button:hover { background: var(--hover); transform: scale(1.05); }
+  .savebar button.primary { background: var(--brand); color: #fff; }
+  .savebar button.primary:hover { box-shadow: 0 4px 14px var(--brand-line); }
+  .savebar button svg { width: 19px; height: 19px; display: block; }
+  .savebar .divider { width: 1px; height: 28px; background: var(--hair-strong); margin: 0 4px; }
+  .check-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .check-list label { display: inline-flex; align-items: center; gap: 6px;
+    background: var(--card); border: 1px solid var(--hair-strong); border-radius: 999px;
+    padding: 6px 13px; cursor: pointer; font-size: 12px; transition: all var(--transition); }
+  .check-list label:hover { border-color: var(--brand-line); }
+  .check-list label input { accent-color: var(--brand); width: 15px; height: 15px; }
+  .check-list label.on { border-color: var(--brand-line); color: var(--brand); background: var(--brand-soft); }
+  .check-list.empty { justify-content: center; width: 100%; padding: 24px 0; }
+  .check-list.empty span { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--sub); }
+  .check-list.empty svg { width: 46px; height: 46px; opacity: .38; }
+
+  /* ---- Tab：分段控制器 ---- */
+  .tab-bar { display: flex; gap: 4px; margin: 0 0 18px; padding: 4px;
+             background: var(--chip); border: 1px solid var(--hair); border-radius: 12px; }
+  .tab { flex: 1; min-width: 0; padding: 10px 16px; border: none; background: transparent;
+         border-radius: 9px; font: 600 13px/1 var(--font); color: var(--sub); cursor: pointer;
+         transition: all var(--transition); position: relative; }
+  .tab::before { content: none; }
+  .tab:hover { color: var(--txt); background: color-mix(in srgb, var(--card) 55%, transparent); }
+  .tab.active { color: var(--brand); background: var(--card); box-shadow: var(--elev-1); }
+  .tab .tab-badge { display: inline-block; margin-left: 6px; font: 400 11px/1 var(--font);
+                    background: var(--chip); color: var(--sub); border-radius: 999px; padding: 2px 7px; }
+  .tab.active .tab-badge { background: var(--brand-soft); color: var(--brand); }
+  .tab-panel { display: none; animation: fadeIn .25s var(--ease); }
+  .tab-panel.active { display: block; }
+  .tab-bar-bottom { display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 1000;
+                    background: var(--card); border-top: 1px solid var(--hair);
+                    padding: env(safe-area-inset-bottom) 8px 8px; box-shadow: 0 -4px 20px rgba(0,0,0,.08); }
+  .tab-bar-bottom .tab { padding: 10px 8px; font-size: 12px; }
+  .tab-bar-bottom .tab.active { background: var(--brand-soft); box-shadow: none; }
+
+  .pick-modal { background: var(--card); border: 1px solid var(--hair); color: var(--txt); }
+  .pick-modal .pick-modal-hint { color: var(--sub); }
+  .pick-modal .pick-modal-list { border: 1px solid var(--hair); }
+  .model-filter { margin-bottom: 8px; }
+  .empty-state { text-align: center; padding: 32px 16px; color: var(--sub); }
+  .empty-state svg { width: 62px; height: 62px; opacity: .3; margin-bottom: 12px; }
+  .empty-state p { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+  .empty-state .hint { font-size: 12px; opacity: .7; }
+
+  /* ---- 主题选择器 ---- */
+  .theme-selector { position: relative; }
+  .theme-menu { position: absolute; top: 100%; right: 0; margin-top: 8px; z-index: 100;
+                background: var(--card); border: 1px solid var(--hair); border-radius: 12px;
+                padding: 7px; box-shadow: var(--elev-3); display: none; min-width: 184px; }
+  .theme-menu.open { display: block; animation: fadeIn .15s var(--ease); }
+  .theme-option { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px;
+                  cursor: pointer; transition: all var(--transition); font-size: 13px; color: var(--txt); }
+  .theme-option:hover { background: var(--hover); }
+  .theme-option.active { background: var(--brand-soft); color: var(--brand); }
+  .theme-option .swatch { display: flex; gap: 4px; }
+  .theme-option .dot { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--hair-strong); }
+
+  @media (max-width: 760px) {
+    body { padding: 14px 14px 96px; }
+    .wrap { max-width: 100%; }
+    .grid { grid-template-columns: 1fr; }
+    .demo-row { grid-template-columns: 1fr !important; }
+    .savebar { right: 12px; bottom: 70px; padding: 6px; }
+    .savebar button { width: 40px; height: 40px; }
+    .tab { padding: 10px 8px; font-size: 13px; }
+    .card, .mini-card { padding: 16px; }
+    .stat { padding: 14px 12px; }
+    .search-box { max-width: none; order: 3; width: 100%; margin-top: 8px; }
+    header { gap: 8px; }
+  }
+  @media (max-width: 600px) {
+    .tab-bar { display: none; }
+    .tab-bar-bottom { display: flex; }
+    body { padding-bottom: 96px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>工具箱控制台</h1>
+    <span class="badge" id="ver">v--</span>
+    <span class="spacer"></span>
+    <div class="header-tools">
+      <div class="theme-selector">
+        <button id="btn-theme" type="button" aria-haspopup="true" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <span>主题</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="theme-menu" id="theme-menu" role="menu">
+          <div class="theme-option active" data-theme="system" role="menuitem">
+            <div class="swatch">
+              <div class="dot" style="background:#f4f6fa;border-color:#dfe5ef"></div>
+              <div class="dot" style="background:#fff;border-color:#dfe5ef"></div>
+              <div class="dot" style="background:#3b82f6"></div>
+            </div>
+            跟随系统
+          </div>
+          <div class="theme-option" data-theme="blue" role="menuitem">
+            <div class="swatch">
+              <div class="dot" style="background:#f4f6fa;border-color:#dfe5ef"></div>
+              <div class="dot" style="background:#fff;border-color:#dfe5ef"></div>
+              <div class="dot" style="background:#3b82f6"></div>
+            </div>
+            科技蓝
+          </div>
+          <div class="theme-option" data-theme="teal" role="menuitem">
+            <div class="swatch">
+              <div class="dot" style="background:#f0fdfa;border-color:#ccfbf1"></div>
+              <div class="dot" style="background:#fff;border-color:#ccfbf1"></div>
+              <div class="dot" style="background:#0d9488"></div>
+            </div>
+            青绿
+          </div>
+          <div class="theme-option" data-theme="violet" role="menuitem">
+            <div class="swatch">
+              <div class="dot" style="background:#faf5ff;border-color:#e9d5ff"></div>
+              <div class="dot" style="background:#fff;border-color:#e9d5ff"></div>
+              <div class="dot" style="background:#8b5cf6"></div>
+            </div>
+            紫罗兰
+          </div>
+          <div class="theme-option" data-theme="rose" role="menuitem">
+            <div class="swatch">
+              <div class="dot" style="background:#fff1f2;border-color:#ffe4e6"></div>
+              <div class="dot" style="background:#fff;border-color:#ffe4e6"></div>
+              <div class="dot" style="background:#e11d48"></div>
+            </div>
+            玫粉
+          </div>
+          <div class="theme-option" data-theme="amber" role="menuitem">
+            <div class="swatch">
+              <div class="dot" style="background:#fffbeb;border-color:#fde68a"></div>
+              <div class="dot" style="background:#fff;border-color:#fde68a"></div>
+              <div class="dot" style="background:#f59e0b"></div>
+            </div>
+            暖琥珀
+          </div>
+          <div class="theme-option" data-theme="high" role="menuitem">
+            <div class="swatch">
+              <div class="dot" style="background:#fff;border-color:#000"></div>
+              <div class="dot" style="background:#fff;border-color:#000"></div>
+              <div class="dot" style="background:#0066cc"></div>
+            </div>
+            高对比
+          </div>
+        </div>
+      </div>
+      <div class="search-box" id="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="search" id="search-input" placeholder="搜索设置…" aria-label="搜索设置" autocomplete="off">
+        <button type="button" class="clear-btn" id="search-clear" aria-label="清空搜索"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+      </div>
+      <button id="btn-refresh" type="button" title="刷新数据"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></button>
+    </div>
+  </header>
+
+  <div class="diag" id="diag"></div>
+
+  <details class="card" open>
+    <summary><h2>实时状态</h2><span class="sum-note">机器人当前运行情况</span></summary>
+    <div class="grid" id="stats">加载中…</div>
+    <p class="muted" style="margin:8px 0 0">数据与本机「查状态」卡片同源。</p>
+  </details>
+
+  <div class="tab-bar" id="tab-bar">
+    <button class="tab active" data-tab="control">群聊控制</button>
+    <button class="tab" data-tab="status">状态卡</button>
+    <button class="tab" data-tab="general">通用设置</button>
+  </div>
+  <div class="tab-panel active" id="tab-control">
+    <div class="sum-note" id="gate-sum">--</div>
+
+    <section class="mini-card" data-section="fixed-gate">
+      <div class="mini-title"><span class="no">1</span>群聊总闸（开关 + 豁免群）</div>
+      <p class="mini-hint">一键让机器人静默或恢复发言；不影响私聊。总闸关闭时：下面勾选的豁免群照常聊天，没勾的群全部静默。想只静默某几个群，就把其余的群都勾上。</p>
+      <div class="toggle-row">
+        <label class="tgl"><input type="checkbox" data-toggle="gate"><span class="track"></span></label>
+        <span class="toggle-text">允许群聊</span>
+        <span class="gate-state on" id="gate-state">读取中…</span>
+      </div>
+      <div class="item" style="margin-top:10px">
+        <label class="t">不跟随总闸的群（从配置读取）</label>
+        <div class="hint">豁免名单保存在插件配置里，这里按配置显示：勾选的群不跟随总闸，总闸关闭时照常聊天，剩下的群（没勾的）跟随总闸一起静默。去掉勾选再点保存即可移除；新增点下面的「选择对话来源」挑一个群。</div>
+        <div class="check-list" id="scope-boxes"><span class="muted">暂无记录，等机器人在群里收到消息后自动补充</span></div>
+        <div class="hint" id="scope-saved" style="margin-top:6px">已保存的群：--</div>
+      </div>
+      <div class="item">
+        <label class="t">选择对话来源</label>
+        <div class="hint">点按钮从 AstrBot 会话库选群聊；勾选后点「确定」，再点「保存豁免群」落盘。私聊不参与总闸豁免。</div>
+        <div class="actions" style="margin-top:8px">
+          <button id="btn-gate-pick" type="button">选择对话来源</button>
+        </div>
+      </div>
+      <div class="actions" style="margin-top:10px">
+        <button id="btn-scope-save" type="button" class="primary">保存豁免群</button>
+      </div>
+      <div class="toggle-row" style="margin-top:14px">
+        <label class="tgl"><input type="checkbox" data-toggle="silent_enabled"><span class="track"></span></label>
+        <span class="toggle-text" data-state="silent_enabled">--</span>
+        <span>静默时段</span>
+      </div>
+      <div class="item" style="margin-top:10px">
+        <div class="hint">静默时段内机器人不主动接话、不回复；被@时是否回复由下面的开关决定；定时状态播报照常发送，不受静默影响；管理员口令不受影响。格式 HH:MM-HH:MM，多段用英文逗号隔开，支持跨午夜（如 23:00-07:00）；留空 = 不静默。每天实际起止会在设定值基础上随机前后浮动（最多 10 分钟）。</div>
+        <input type="text" id="silent-hours" data-k="silent_hours" data-t="str" value="">
+      </div>
+      <div class="toggle-row" style="margin-top:10px">
+        <label class="tgl"><input type="checkbox" data-toggle="silent_allow_at"><span class="track"></span></label>
+        <span class="toggle-text" data-state="silent_allow_at">--</span>
+        <span>静默时段被@仍回复</span>
+      </div>
+    </section>
+
+    <section class="mini-card" data-section="fixed-rate">
+      <div class="mini-title"><span class="no">2</span>群聊限流（每分钟限制 + 插话间隔）</div>
+      <p class="mini-hint">所有群聊消息先过总闸，再过这里：限制每分钟插话条数与插话间隔时间，防止刷屏、节奏更自然；被@的回复始终放行、不受限。两项都通过，才进入下面的接话判定。</p>
+      <div class="toggle-row">
+        <label class="tgl"><input type="checkbox" data-toggle="send_rate_enabled"><span class="track"></span></label>
+        <span class="toggle-text" data-state="send_rate_enabled">--</span>
+      </div>
+      <div id="gate-rate"></div>
+      <div class="toggle-row" style="margin-top:10px">
+        <label class="tgl"><input type="checkbox" data-toggle="group_gap_enabled"><span class="track"></span></label>
+        <span class="toggle-text" data-state="group_gap_enabled">--</span>
+      </div>
+      <div id="gate-gap"></div>
+    </section>
+
+    <section class="mini-card" data-section="fixed-gate3">
+      <div class="mini-title"><span class="no">3</span>接话和模型判定（总开关 + 裁判模型）</div>
+      <p class="mini-hint">限流和间隔都通过后，才由裁判模型判定这句话值不值得接；不值得接就看下一条消息再判断。判定和回复都由工具箱完成，不再依赖陪伴插件；被@的回复不受影响。</p>
+      <div class="toggle-row">
+        <label class="tgl"><input type="checkbox" data-toggle="proactive_reply_enabled"><span class="track"></span></label>
+        <span class="toggle-text" data-state="proactive_reply_enabled">--</span>
+        <span>主动接话总开关</span>
+      </div>
+      <div class="toggle-row" style="margin-top:10px">
+        <label class="tgl"><input type="checkbox" data-toggle="gate3_enabled"><span class="track"></span></label>
+        <span class="toggle-text" data-state="gate3_enabled">--</span>
+        <span>判断接话（模型判定）</span>
+      </div>
+      <div class="item" style="margin-top:10px">
+        <div class="hint">当前裁判模型：<b id="gate3-cur">--</b>；改完点「保存裁判模型」立即生效，无需重启。</div>
+        <div class="model-filter"><input type="text" id="gate3-filter" placeholder="筛选模型（输入关键词）" style="width:100%"></div>
+        <select id="gate3-model"><option value="">加载中…</option></select>
+      </div>
+      <div class="item" style="margin-top:10px">
+        <div class="hint">备用裁判模型：主裁判超时、报错或输出看不懂时，自动换它再判一次；留空=不用备用。</div>
+        <select id="gate3-fallback"><option value="">不用备用</option></select>
+      </div>
+      <div class="item" style="margin-top:10px">
+        <div class="hint">不接的词语/话题：消息里出现任一词语，或裁判模型认为在聊该话题，都不接话。逗号、顿号、分号或换行分隔，留空=不限制。</div>
+        <textarea id="gate3-block" rows="2" placeholder="例如：鱼梗、摸鱼、某个话题"></textarea>
+      </div>
+      <div class="actions" style="margin-top:10px">
+        <button id="btn-gate3-save" type="button" class="primary">保存裁判模型</button>
+      </div>
+    </section>
+
+    <section class="mini-card" data-section="fixed-clean">
+      <div class="mini-title"><span class="no">4</span>发送前清洗发言</div>
+      <p class="mini-hint">机器人发出去的每句话，发送前先做最后一道清洗：删括号动作、压行数、去重复句、删指定词等；具体清洗规则在下面「通用设置 → 发言清洗」里配置。</p>
+      <div class="toggle-row">
+        <label class="tgl"><input type="checkbox" data-toggle="clean_enabled"><span class="track"></span></label>
+        <span class="toggle-text" data-state="clean_enabled">--</span>
+        <span>清洗总开关</span>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="tab-panel" id="tab-status">
+
+    <section class="mini-card" data-section="fixed-status-keywords">
+      <div class="mini-title"><span class="no">1</span>触发关键词</div>
+      <p class="mini-hint">管理员消息里出现任一关键词，就直接发状态卡（不进模型、不写会话、不进记忆）。非管理员问同样的话不会泄露数据。</p>
+      <div class="item">
+        <label class="t">关键词列表（英文逗号分隔，留空用默认词表）</label>
+        <div class="hint">默认词表包含：查状态、跑了多久、用了多少token、状态卡、服务还正常 等。可以自己加减。</div>
+        <textarea id="status-keywords" placeholder="留空 = 使用默认词表"></textarea>
+      </div>
+    </section>
+
+    <section class="mini-card" data-section="fixed-status-push">
+      <div class="mini-title"><span class="no">2</span>定时发送（每日播报）</div>
+      <p class="mini-hint">到点自动把状态卡发给指定的群/QQ，每天每个时间点只发一次。先在「发送到哪」里选好对话，再打开开关。</p>
+      <div class="toggle-row">
+        <label class="tgl"><input type="checkbox" id="status-push-enabled"><span class="track"></span></label>
+        <span class="toggle-text" id="status-push-state">定时播报：--</span>
+      </div>
+      <div class="item">
+        <label class="t">发送时间（24 小时制，英文逗号分隔，最多 8 个）</label>
+        <div class="hint">例：09:00,21:30。到点后自动发送。</div>
+        <input type="text" id="status-push-times" placeholder="09:00,21:30">
+      </div>
+      <div class="item">
+        <label class="t">发送到哪</label>
+        <div class="hint">点「选择对话来源」，从 AstrBot 会话记录里勾选要接收状态卡的群/QQ，确定后保存，到点自动发送。</div>
+        <div class="check-list" id="push-umos-boxes"><span class="muted">暂未选择；点下面按钮选择对话来源</span></div>
+        <div class="actions" style="margin-top:8px">
+          <button id="btn-push-pick" type="button">选择对话来源</button>
+        </div>
+      </div>
+      <div class="actions" style="margin-top:10px">
+        <button id="btn-status-save" type="button" class="primary">保存状态卡设置</button>
+        <button id="btn-status-test" type="button">测试发送一次</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-general">
+    <div id="form"></div>
+    <div class="actions savebar">
+      <button id="btn-export" type="button" title="导出配置 JSON" aria-label="导出配置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
+      <button id="btn-import" type="button" title="导入配置 JSON" aria-label="导入配置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></button>
+      <input type="file" id="import-file" accept=".json" style="display:none" aria-hidden="true">
+      <span class="divider"></span>
+      <button id="btn-save" type="button" class="primary" title="保存配置 (Ctrl+S)" aria-label="保存配置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></button>
+      <button id="btn-reset" type="button" title="放弃修改（重新读取）" aria-label="放弃修改（重新读取）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/></svg></button>
+    </div>
+  </div>
+</div>
+<!-- 移动端底部 Tab 栏 -->
+<div class="tab-bar tab-bar-bottom" id="tab-bar-bottom" role="tablist" aria-label="主功能切换">
+  <button class="tab active" data-tab="control" role="tab" aria-selected="true">群聊控制</button>
+  <button class="tab" data-tab="status" role="tab" aria-selected="false">状态卡</button>
+  <button class="tab" data-tab="general" role="tab" aria-selected="false">通用设置</button>
+</div>
+<div id="toast"></div>
+<!-- 页面内错误捕获面板（手机调试用） -->
+<div id="error-panel" style="display:none;position:fixed;left:12px;right:12px;bottom:100px;z-index:10000;background:rgba(220,38,38,.95);color:#fff;border-radius:10px;padding:12px;font:12px/1.5 monospace;max-height:30vh;overflow:auto;box-shadow:0 4px 20px rgba(0,0,0,.3)">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <strong>⚠ JS 错误</strong>
+    <button onclick="document.getElementById('error-panel').style.display='none'" style="background:none;border:none;color:#fff;font-size:18px;line-height:1;padding:0 8px">×</button>
+  </div>
+  <div id="error-list"></div>
+</div>
+<div id="push-pick-mask" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;align-items:center;justify-content:center">
+  <div class="pick-modal" style="width:min(560px,92vw);max-height:76vh;display:flex;flex-direction:column;border-radius:12px;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.5)">
+    <div style="font-weight:700;font-size:16px;margin-bottom:4px">选择对话来源</div>
+    <div class="pick-modal-hint" style="font-size:12px;margin-bottom:10px" id="push-pick-hint">来自 AstrBot 会话记录（按最近活跃排序），勾选后点「确定」</div>
+    <div class="pick-modal-list" style="flex:1;overflow:auto;border-radius:8px;padding:8px">
+      <div class="check-list" id="push-pick-list"><span class="muted">加载中…</span></div>
+    </div>
+    <div class="actions" style="margin-top:12px">
+      <button id="btn-push-pick-ok" type="button" class="primary">确定</button>
+      <button id="btn-push-pick-cancel" type="button">取消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  // ===== 页面内错误捕获（手机调试） =====
+  var errorPanel = document.getElementById("error-panel");
+  var errorList = document.getElementById("error-list");
+  function captureError(msg, url, line, col, err) {
+    if (!errorPanel || !errorList) return;
+    var text = msg + (url ? " @ " + url + ":" + line + ":" + col : "") + (err && err.stack ? "\n" + err.stack : "");
+    var div = document.createElement("div");
+    div.style.marginBottom = "8px";
+    div.style.whiteSpace = "pre-wrap";
+    div.style.wordBreak = "break-all";
+    div.textContent = text;
+    errorList.appendChild(div);
+    errorPanel.style.display = "block";
+    // 只保留最近 20 条
+    while (errorList.children.length > 20) errorList.removeChild(errorList.firstChild);
+  }
+  window.addEventListener("error", function (e) {
+    captureError(e.message, e.filename, e.lineno, e.colno, e.error);
+  });
+  window.addEventListener("unhandledrejection", function (e) {
+    captureError("Unhandled Promise: " + (e.reason && e.reason.message ? e.reason.message : String(e.reason)), "", 0, 0, e.reason);
+  });
+
+  var state = { config: {}, snapshot: {}, gateOff: false, version: "", prevStats: null };
+  var bridge = null;
+
+  // ===== 主题预设色板 =====
+  var THEME_PRESETS = {
+    system: { name: "跟随系统", light: null, dark: null },
+    blue:   { name: "科技蓝",   light: {bg:"#f4f6fa",card:"#fff",line:"#dfe5ef",txt:"#1f2733",sub:"#5d6675",brand:"#3b82f6",ok:"#16a34a",bad:"#dc2626",chip:"#eef2f9",hover:"#f0f4fb"},
+                              dark:  {bg:"#12161d",card:"#1a2029",line:"#2a323d",txt:"#e6eaf2",sub:"#9aa5b5",brand:"#5b9bff",ok:"#34d399",bad:"#f87171",chip:"#222b36",hover:"#212a36"} },
+    teal:   { name: "青绿",     light: {bg:"#f0fdfa",card:"#fff",line:"#ccfbf1",txt:"#134e4a",sub:"#0f766e",brand:"#0d9488",ok:"#16a34a",bad:"#dc2626",chip:"#ccfbf1",hover:"#99f6e4"},
+                              dark:  {bg:"#12161d",card:"#1a2029",line:"#115e59",txt:"#e6eaf2",sub:"#5eead4",brand:"#14b8a6",ok:"#34d399",bad:"#f87171",chip:"#115e59",hover:"#0f766e"} },
+    violet: { name: "紫罗兰",   light: {bg:"#faf5ff",card:"#fff",line:"#e9d5ff",txt:"#3b0764",sub:"#7c3aed",brand:"#8b5cf6",ok:"#16a34a",bad:"#dc2626",chip:"#f3e8ff",hover:"#ede9fe"},
+                              dark:  {bg:"#12161d",card:"#1a2029",line:"#4c1d95",txt:"#e6eaf2",sub:"#c084fc",brand:"#a855f7",ok:"#34d399",bad:"#f87171",chip:"#4c1d95",hover:"#7c3aed"} },
+    rose:   { name: "玫粉",     light: {bg:"#fff1f2",card:"#fff",line:"#ffe4e6",txt:"#881337",sub:"#e11d48",brand:"#e11d48",ok:"#16a34a",bad:"#dc2626",chip:"#ffe4e6",hover:"#fecdd3"},
+                              dark:  {bg:"#12161d",card:"#1a2029",line:"#9f1239",txt:"#e6eaf2",sub:"#fb7185",brand:"#f43f5e",ok:"#34d399",bad:"#f87171",chip:"#9f1239",hover:"#be123c"} },
+    amber:  { name: "暖琥珀",   light: {bg:"#fffbeb",card:"#fff",line:"#fde68a",txt:"#78350f",sub:"#f59e0b",brand:"#f59e0b",ok:"#16a34a",bad:"#dc2626",chip:"#fef3c7",hover:"#fde68a"},
+                              dark:  {bg:"#12161d",card:"#1a2029",line:"#b45309",txt:"#e6eaf2",sub:"#fbbf24",brand:"#fbbf24",ok:"#34d399",bad:"#f87171",chip:"#b45309",hover:"#92400e"} },
+    high:   { name: "高对比",   light: {bg:"#fff",card:"#fff",line:"#000",txt:"#000",sub:"#333",brand:"#0066cc",ok:"#008000",bad:"#cc0000",chip:"#f5f5f5",hover:"#eee"},
+                              dark:  {bg:"#000",card:"#000",line:"#fff",txt:"#fff",sub:"#ccc",brand:"#66b3ff",ok:"#66ff66",bad:"#ff6666",chip:"#1a1a1a",hover:"#333"} }
+  };
+  var THEME_KEY = "zhiyu_console_theme";
+
+  var GROUPS = [
+    { name: "通用", hint: "谁能用管理工具、以及群里能不能用。", items: [
+      { k: "admin_ids", t: "longtext", label: "管理员 QQ 号", hint: "多个用英文逗号隔开；留空自动跟随主配置（推荐）。" },
+      { k: "allow_group", t: "bool", label: "允许在群里使用管理工具", hint: "默认关：只有私聊能用；打开后群里也能用，结果全群可见。" }
+    ]},
+    { name: "发言清洗", hint: "发送前最后一道处理：删括号动作、压行数、去重复句等。", items: [
+      { k: "clean_enabled", t: "bool", label: "清洗总开关", hint: "发送前最后一道处理；关掉就完全不清洗。" },
+      { k: "clean_scope", t: "select", options: [["all", "群聊和私聊都清洗（推荐）"], ["group", "只清洗群聊"], ["private", "只清洗私聊"]],
+        label: "作用范围", hint: "只影响文本清洗，不影响频率限制。" },
+      { k: "clean_block_phrases", t: "longtext", label: "整条不发的话", hint: "英文逗号隔开；整条只是这些占位时不发送。" },
+      { k: "clean_bracket_keywords", t: "longtext", label: "要删的括号动作词", hint: "英文逗号隔开；括号里含这些词就删整段括号。" },
+      { k: "clean_strip_all_brackets", t: "bool", label: "一律删掉所有括号内容", hint: "默认只删词表命中的；打开后括号里写什么都删。" },
+      { k: "clean_strip_unclosed_brackets", t: "bool", label: "删掉没写完的半截括号", hint: "专治「(笑死」这类只有左括号的残片。" },
+      { k: "clean_strip_markup_tags", t: "bool", label: "删掉表情包分类标签", hint: "清理 &&see 这类内部标签。" },
+      { k: "clean_dedupe_seconds", t: "int", label: "多少秒内不重复同一句", hint: "0 = 不去重。" },
+      { k: "clean_max_lines", t: "int", label: "群聊：一条最多几行", hint: "0 = 不限行数。" },
+      { k: "clean_max_lines_private", t: "int", label: "私聊：一条最多几行", hint: "-1 = 跟随群聊；0 = 不限行数。" },
+      { k: "clean_wave_max", t: "int", label: "一条最多几个波浪号", hint: "0 = 波浪号全删。" },
+      { k: "clean_min_chars", t: "int", label: "群聊：短于几个字就不发", hint: "0 = 不启用；拦极短敷衍可填 2~3，谨慎调大。" },
+      { k: "clean_min_chars_private", t: "int", label: "私聊：短于几个字就不发", hint: "-1 = 跟随群聊；0 = 不启用。" },
+      { k: "clean_max_chars", t: "int", label: "群聊：一条最多几个字", hint: "硬上限，超出优先按完整句子截断；0 = 不限。" },
+      { k: "clean_max_chars_private", t: "int", label: "私聊：一条最多几个字", hint: "-1 = 跟随群聊；0 = 不限字数。" },
+      { k: "clean_custom_rules", t: "longtext", label: "自定义替换规则", hint: "格式：要找的词=>替换成什么；多条用英文分号 ; 隔开；替换留空就是删除。" },
+      { k: "clean_extra_strip_words", t: "longtext", label: "额外要删的词/标签", hint: "自己加的清洗词：这些词或标记会直接从回复里删掉；可填普通词，也可填 <标签> 这类标记。英文逗号或换行分隔。" },
+      { k: "clean_skip_prefixes", t: "longtext", label: "这些开头不清洗", hint: "英文逗号隔开；保护状态卡等结构化消息的排版。" },
+      { k: "clean_verbose_log", t: "bool", label: "日志记录每次清洗动作", hint: "排查「到底清了什么」时打开，平时关着避免刷日志。" }
+    ]},
+    { name: "高级设置", hint: "主动接话的细调参数。默认值已经调好，非必要不用改。", items: [
+      { k: "reply_judge_max_per_min", t: "int", label: "每分钟最多判定几次", hint: "第三关裁判每分钟最多调用几次。超出后本轮默认放行，不浪费模型。默认 10。" },
+      { k: "reply_judge_timeout_sec", t: "int", label: "单次判定超时几秒", hint: "判定模型超过多久没回就放弃、默认放行。默认 20。" },
+      { k: "proactive_reply_min_length", t: "int", label: "主动接话最短几个字", hint: "短于此的消息不参与主动接话判定（比如「嗯」「好的」）。默认 2。" },
+      { k: "proactive_reply_cooldown_minutes", t: "int", label: "同群冷却几分钟", hint: "同一个群上次主动接话后，多久内不再主动找话题。默认 10。" },
+      { k: "proactive_reply_context_messages", t: "int", label: "注入几条上下文", hint: "判定时让模型看到最近几条群消息，好判断该不该接。默认 12。" }
+    ]}
+  ];
+
+  var RATE_ITEMS = [
+    { k: "send_rate_window", t: "int", label: "窗口秒数", hint: "所有群+私聊插话共享的滑动窗口。" },
+    { k: "send_rate_max", t: "int", label: "窗口内最多几条", hint: "超出直接丢弃；被@回复不计数永远放行。也可用口令「群聊上限N」改。" }
+  ];
+  var GAP_ITEMS = [
+    { k: "group_gap_min_seconds", t: "int", label: "单群最小间隔（秒）", hint: "与上限组成随机区间；0=关闭单群间隔。" },
+    { k: "group_gap_max_seconds", t: "int", label: "单群最大间隔（秒）", hint: "填小于下限会自动取下限。也可用口令「聊天间隔A-B」改。" }
+  ];
+
+  // 历史遗留未使用，移除（原为 HTML 实体表）
+  function diag(msg, bad) {
+    var el = document.getElementById("diag");
+    if (!msg) { el.className = "diag"; el.textContent = ""; return; }
+    el.className = "diag show" + (bad ? " bad" : "");
+    el.textContent = "[诊断] " + msg;
+  }
+  function toast(msg, err) {
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.className = "show" + (err ? " err" : "");
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.className = ""; }, 4000);
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      if (c === "&") return "&" + "amp;";
+      if (c === "<") return "&" + "lt;";
+      if (c === ">") return "&" + "gt;";
+      if (c === '"') return "&" + "quot;";
+      return "&" + "#39;";
+    });
+  }
+  function fmtInt(n) { return Number(n || 0).toLocaleString("en-US"); }
+
+  // ===== 高亮工具 =====
+  function highlightText(text, query) {
+    // 简化：只做转义，不做内联高亮（容器层面已有 .highlight 类标识）
+    // 避免双重转义导致的 HTML 实体匹配问题
+    return esc(text);
+  }
+
+  // 以下全是代码字面量：标签名、class 名、状态词、连接符、说明词、兜底文案。
+  // 后端数据一律不出现在这里，也不参与标签/属性/class 的拼接。
+  var CELL_SUB_L = '<span class="sub">', CELL_SUB_R = '</span>';
+  var CELL_MUT_L = '<span class="muted">', CELL_MUT_R = '</span>';
+  var CELL_T_RETRY  = ' · 刷新页面后重试';
+  var CELL_T_NODATA = '暂未获取到模型';
+
+  // 主文案由后端 model_display.label 统一提供（就是完整模型名），前端只用 status 选排版模板。
+  function modelCellHtml(md) {
+    if (!md || typeof md.label !== "string" || !md.label || !md.status) {
+      return CELL_T_NODATA + CELL_MUT_L + CELL_T_RETRY + CELL_MUT_R;
+    }
+    var labelTxt = esc(md.label);
+    var st = md.status;
+    if (st === "hit" || st === "unregistered") return labelTxt;
+    if (st === "read_fail") return labelTxt + CELL_MUT_L + CELL_T_RETRY + CELL_MUT_R;
+    return CELL_SUB_L + labelTxt + CELL_SUB_R;
+  }
+
+  function currentOptionText(label) {
+    return "当前使用模型（跟随主对话：" + (label || CELL_T_NODATA) + "）";
+  }
+
+  // ===== 骨架屏 =====
+  function renderStatsSkeleton() {
+    var box = document.getElementById("stats");
+    if (!box) return;
+    var items = [
+      "AstrBot 版本","AS 运行时长","系统运行","SL 进程","插件数",
+      "今日调用","今日 tokens","主对话缓存命中率","RPM","今日错误",
+      "群聊总闸","当前判断模型"
+    ];
+    var html = "";
+    items.forEach(function (_, i) {
+      var cls = i === items.length - 1 ? "stat model-wide skeleton" : "stat skeleton";
+      html += '<div class="' + cls + '"><div class="k"></div><div class="v"></div></div>';
+    });
+    box.innerHTML = html;
+  }
+
+  function renderStats() {
+    var s = state.snapshot || {};
+    var st = s.stats || {};
+    var md = s.model_display;
+    var cells = [
+      ["AstrBot 版本", s.framework || "--"],
+      ["AS 运行时长", s.astrbot_uptime || "--"],
+      ["系统运行", s.system_uptime || "--"],
+      ["SL 进程", s.qq_uptime_session || "--"],
+      ["插件数", s.plugins != null ? s.plugins : "--"],
+      ["今日调用", fmtInt(st.calls)],
+      ["今日 tokens", fmtInt(st.total)],
+      ["主对话缓存命中率", (Number(st.hit_rate) || 0).toFixed(1) + "%"],
+      ["RPM", (Number(st.rpm) || 0).toFixed(1)],
+      ["今日错误", s.errors != null ? s.errors : "--"],
+      ["群聊总闸", state.gateOff ? "已关闭（静默）" : "开启中"],
+      ["当前判断模型", "", true]
+    ];
+    var html = "";
+    var nums = {
+      "今日调用": st.calls != null ? Number(st.calls) : null,
+      "今日 tokens": st.total != null ? Number(st.total) : null,
+      "主对话缓存命中率": st.hit_rate != null ? Number(st.hit_rate) : null,
+      "RPM": st.rpm != null ? Number(st.rpm) : null
+    };
+    var prev = state.prevStats || null;
+    cells.forEach(function (c, i) {
+      var v = c[2] ? modelCellHtml(md) : esc(c[1]);
+      var cls = c[2] ? "stat model-wide" : "stat";
+      // 真实趋势：记住上一次刷新的数值，算差值；没有上一次就不显示箭头
+      var trendHtml = "";
+      var key = c[0];
+      if (!c[2] && Object.prototype.hasOwnProperty.call(nums, key)) {
+        var cur = nums[key];
+        var old = prev ? prev[key] : null;
+        if (cur != null && isFinite(cur) && old != null && isFinite(old)) {
+          var diff = cur - old;
+          if (Math.abs(diff) > 1e-9) {
+            var shown = (key === "今日 tokens" || key === "今日调用")
+              ? fmtInt(Math.abs(Math.round(diff)))
+              : Math.abs(diff).toFixed(1);
+            var unit = key === "主对话缓存命中率" ? "个点" : "";
+            trendHtml = '<span class="trend ' + (diff > 0 ? 'up' : 'down') + '" title="与上次刷新相比">' +
+              (diff > 0 ? '↑' : '↓') + ' ' + shown + unit + '</span>';
+          }
+        }
+      }
+      html += '<div class="' + cls + '"><div class="k">' + esc(c[0]) + '</div><div class="v' + (i >= 5 && i <= 8 ? ' accent' : '') + '">' + v + '</div>' + trendHtml + "</div>";
+    });
+    state.prevStats = nums;
+    document.getElementById("stats").innerHTML = html;
+    var gs = document.getElementById("gate-state");
+    if (gs) {
+      gs.textContent = state.gateOff ? "已关闭（勾选豁免群照常聊）" : "开启中（群聊正常）";
+      gs.className = "gate-state " + (state.gateOff ? "off" : "on");
+    }
+    var gsum = document.getElementById("gate-sum");
+    if (gsum) gsum.textContent = state.gateOff ? "已关闭" : "开启中";
+  }
+
+  function controlFor(it, query) {
+    var v = state.config[it.k];
+    var label = highlightText(it.label, query);
+    var hint = highlightText(it.hint || "", query);
+    if (it.t === "bool") {
+      return '<div class="switch-inline"><label class="tgl"><input type="checkbox" data-k="' + it.k + '" data-t="bool"' + (v ? " checked" : "") + '><span class="track"></span></label><span class="muted">' + (v ? "开" : "关") + "</span></div>";
+    }
+    if (it.t === "int") {
+      return '<input type="number" data-k="' + it.k + '" data-t="int" value="' + esc(v == null ? 0 : v) + '">';
+    }
+    if (it.t === "select") {
+      var h = '<select data-k="' + it.k + '" data-t="str">';
+      it.options.forEach(function (o) {
+        h += '<option value="' + esc(o[0]) + '"' + (v === o[0] ? " selected" : "") + ">" + highlightText(o[1], query) + "</option>";
+      });
+      return h + "</select>";
+    }
+    if (it.t === "longtext") {
+      return '<textarea data-k="' + it.k + '" data-t="str">' + esc(v == null ? "" : v) + "</textarea>";
+    }
+    return '<input type="text" data-k="' + it.k + '" data-t="str" value="' + esc(v == null ? "" : v) + '">';
+  }
+
+  function renderForm(query) {
+    query = (query || "").trim();
+    var html = "";
+    GROUPS.forEach(function (g) {
+      html += '<section class="mini-card" data-section="' + esc(g.name) + '"><div class="mini-title">' + highlightText(g.name, query) + "</div>" +
+              '<p class="mini-hint">' + highlightText(g.hint || "", query) + "</p>";
+      g.items.forEach(function (it) {
+        var match = query && (it.label.toLowerCase().indexOf(query.toLowerCase()) !== -1 || (it.hint||"").toLowerCase().indexOf(query.toLowerCase()) !== -1);
+        html += '<div class="item' + (match ? ' highlight' : '') + '"><label class="t">' + highlightText(it.label, query) + "</label>" +
+                '<div class="hint">' + highlightText(it.hint || "", query) + "</div>" + controlFor(it, query) + "</div>";
+      });
+      html += "</section>";
+    });
+    document.getElementById("form").innerHTML = html;
+  }
+
+  function renderItems(containerId, items, query) {
+    query = (query || "").trim();
+    var el = document.getElementById(containerId);
+    if (!el) return;
+    var html = "";
+    items.forEach(function (it) {
+      var match = query && (it.label.toLowerCase().indexOf(query.toLowerCase()) !== -1 || (it.hint||"").toLowerCase().indexOf(query.toLowerCase()) !== -1);
+      html += '<div class="item' + (match ? ' highlight' : '') + '"><label class="t">' + highlightText(it.label, query) + "</label>" +
+              '<div class="hint">' + highlightText(it.hint || "", query) + "</div>" + controlFor(it, query) + "</div>";
+    });
+    el.innerHTML = html;
+  }
+
+  function collectForm() {
+    var out = {};
+    var nodes = document.querySelectorAll("[data-k]");
+    nodes.forEach(function (n) {
+      var k = n.getAttribute("data-k"), t = n.getAttribute("data-t");
+      if (t === "bool") out[k] = !!n.checked;
+      else if (t === "int") {
+        var raw = n.value;
+        if (raw === "" || raw == null) return;
+        var iv = parseInt(raw, 10);
+        if (!isNaN(iv)) out[k] = iv;
+      } else out[k] = String(n.value == null ? "" : n.value);
+    });
+    return out;
+  }
+
+  // ===== 折叠状态记忆 =====
+  var COLLAPSE_KEY = "zhiyu_console_collapse";
+  function getCollapseState() {
+    try { return JSON.parse(localStorage.getItem(COLLAPSE_KEY) || "{}"); } catch (e) { return {}; }
+  }
+  function saveCollapseState(map) {
+    try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify(map)); } catch (e) {}
+  }
+  function setCardCollapsed(card, collapsed) {
+    if (!card) return;
+    card.dataset.zCollapsed = collapsed ? "1" : "0";
+    // 兼容旧版：旧版折叠时把整张卡 display:none，连标题一起藏了，导致无法展开
+    if (card.style && card.style.removeProperty) card.style.removeProperty("display");
+    var title = card.querySelector(".mini-title");
+    if (title) title.setAttribute("aria-expanded", collapsed ? "false" : "true");
+  }
+  function restoreCollapseState() {
+    var map = getCollapseState();
+    document.querySelectorAll(".mini-card").forEach(function (card) {
+      var section = card.getAttribute("data-section");
+      setCardCollapsed(card, !!(section && map[section] === false));
+    });
+  }
+  function bindCollapseToggle() {
+    // 光标提示：给未标记的标题补 pointer（DOM 重建后的新卡也能覆盖）
+    document.querySelectorAll(".mini-card > .mini-title").forEach(function (title) {
+      if (!title.dataset.zCursor) {
+        title.dataset.zCursor = "1";
+        title.setAttribute("role", "button");
+        title.setAttribute("tabindex", "0");
+      }
+      title.style.cursor = "pointer";
+      title.setAttribute("aria-expanded", title.parentElement && title.parentElement.dataset.zCollapsed === "1" ? "false" : "true");
+    });
+    // 事件委托：document 上只绑一次，避免每次刷新重复 addEventListener 导致点击失效
+    if (bindCollapseToggle._bound) return;
+    bindCollapseToggle._bound = true;
+    document.addEventListener("click", function (e) {
+      var title = e.target && e.target.closest ? e.target.closest(".mini-title") : null;
+      if (!title || !title.parentElement || !title.parentElement.classList.contains("mini-card")) return;
+      if (e.target.closest("input,select,button,textarea,a,.tgl")) return;
+      var card = title.parentElement;
+      var section = card.getAttribute("data-section");
+      var wasCollapsed = card.dataset.zCollapsed === "1";
+      setCardCollapsed(card, !wasCollapsed);
+      if (section) {
+        var map = getCollapseState();
+        // true=显示, false=折叠（与 restoreCollapseState 的判定保持一致）
+        map[section] = wasCollapsed;
+        saveCollapseState(map);
+      }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      var title = e.target && e.target.closest ? e.target.closest(".mini-title") : null;
+      if (!title || !title.parentElement || !title.parentElement.classList.contains("mini-card")) return;
+      e.preventDefault();
+      title.click();
+    });
+  }
+
+  function applyData(d) {
+    state.version = d.version || state.version;
+    state.snapshot = d.snapshot || {};
+    state.config = d.config || {};
+    state.gateOff = !!d.gate_off;
+    state.gate3 = d.gate3 || {};
+    state.proactive = d.proactive || {};
+    state.models = d.models || [];
+    state.seenGroups = d.seen_groups || [];
+    document.getElementById("ver").textContent = "v" + (state.version || "--");
+    renderStats();
+    renderForm();
+    renderItems("gate-rate", RATE_ITEMS);
+    renderItems("gate-gap", GAP_ITEMS);
+    renderSilent();
+    renderGate3();
+    renderToggles();
+    renderGateScope();
+    renderStatusCard();
+    bindCollapseToggle();
+    restoreCollapseState();
+    applySearchFilter(currentSearchQuery);
+  }
+
+  function renderSilent() {
+    var el = document.getElementById("silent-hours");
+    if (el) el.value = String(state.config.silent_hours == null ? "" : state.config.silent_hours);
+  }
+
+  function renderGate3() {
+    var g = state.gate3 || {};
+    var cur = document.getElementById("gate3-cur");
+    if (cur) cur.textContent = g.provider_display || (g.provider_id ? g.provider_id : "未选择（没裁判，群聊不主动接话）");
+    var sel = document.getElementById("gate3-model");
+    if (!sel) return;
+    var curVal = g.provider_id || "";
+    var models = state.models || [];
+    var curLabel = g.current_model_label || CELL_T_NODATA;
+    var opts = ['<option value="">不选择（不判定）</option>',
+      '<option value="@current"' + (curVal === "@current" ? " selected" : "") + '>' + esc(currentOptionText(curLabel)) + '</option>'];
+    models.forEach(function (m) {
+      opts.push('<option value="' + esc(m.id) + '"' + (m.id === curVal ? " selected" : "") + ">" + esc(m.id) + "</option>");
+    });
+    if (curVal && curVal !== "@current" && !models.some(function (m) { return m.id === curVal; })) {
+      opts.push('<option value="' + esc(curVal) + '" selected>' + esc(curVal) + "（当前）</option>");
+    }
+    sel.innerHTML = opts.join("");
+    var fsel = document.getElementById("gate3-fallback");
+    if (fsel) {
+      var curFb = g.fallback_provider_id || "";
+      var fbOpts = ['<option value="">不用备用</option>',
+        '<option value="@current"' + (curFb === "@current" ? " selected" : "") + '>' + esc(currentOptionText(curLabel)) + '</option>'];
+      models.forEach(function (m) {
+        fbOpts.push('<option value="' + esc(m.id) + '"' + (m.id === curFb ? " selected" : "") + ">" + esc(m.id) + "</option>");
+      });
+      if (curFb && curFb !== "@current" && !models.some(function (m) { return m.id === curFb; })) {
+        fbOpts.push('<option value="' + esc(curFb) + '" selected>' + esc(curFb) + "（当前）</option>");
+      }
+      fsel.innerHTML = fbOpts.join("");
+    }
+    var blk = document.getElementById("gate3-block");
+    if (blk && document.activeElement !== blk) blk.value = String(g.block_topics == null ? "" : g.block_topics);
+    bindGate3Filter();
+  }
+
+  function filterGate3Model(query) {
+    var sel = document.getElementById("gate3-model");
+    if (!sel) return;
+    var q = (query || "").trim().toLowerCase();
+    var found = false;
+    for (var i = 0; i < sel.options.length; i++) {
+      var opt = sel.options[i];
+      var match = !q || (opt.text || "").toLowerCase().indexOf(q) !== -1;
+      opt.style.display = match ? "" : "none";
+      if (match && !found) { sel.selectedIndex = i; found = true; }
+    }
+    if (!found) sel.selectedIndex = -1;
+  }
+
+  function bindGate3Filter() {
+    var filter = document.getElementById("gate3-filter");
+    if (!filter) return;
+    filter.oninput = function () { filterGate3Model(filter.value); };
+  }
+
+  async function saveGate3() {
+    var sel = document.getElementById("gate3-model");
+    var btn = document.getElementById("btn-gate3-save");
+    if (!sel || !btn) return;
+    btn.disabled = true;
+    try {
+      var blk = document.getElementById("gate3-block");
+      var blockVal = blk ? String(blk.value || "").trim() : "";
+      var fsel = document.getElementById("gate3-fallback");
+      var fbVal = fsel ? String(fsel.value || "") : "";
+      await bridge.apiPost("console", { action: "save_gate3", provider_id: sel.value, fallback_provider_id: fbVal, block_topics: blockVal });
+      toast(sel.value ? "裁判模型已设为 " + sel.value + (fbVal ? "，备用：" + fbVal : "") : "已留空：没有裁判模型，群聊不主动接话");
+      await refresh();
+    } catch (e) {
+      toast("保存失败：" + ((e && e.message) || e), true);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function refresh() {
+    try {
+      var d = await bridge.apiGet("console");
+      diag("");
+      applyData(d);
+    } catch (e) {
+      var m = (e && e.message) ? e.message : String(e);
+      diag("apiGet(console) 失败: " + m, true);
+      toast("读取失败：" + m, true);
+    }
+  }
+
+  async function refreshModelOnly() {
+    try {
+      var d = await bridge.apiGet("console");
+      if (!d || typeof d !== "object") return;
+      var snap = d.snapshot || {};
+      var md = snap.model_display;
+      var g = d.gate3 || {};
+
+      var cell = null;
+      var box = document.getElementById("stats");
+      if (box) {
+        var stats = box.querySelectorAll(".stat");
+        for (var i = 0; i < stats.length; i++) {
+          var k = stats[i].querySelector(".k");
+          if (k && k.textContent === "当前判断模型") { cell = stats[i].querySelector(".v"); break; }
+        }
+      }
+      if (cell) cell.innerHTML = modelCellHtml(md);
+
+      if (typeof g.provider_display === "string") {
+        var cur = document.getElementById("gate3-cur");
+        if (cur) cur.textContent = g.provider_display || (g.provider_id ? g.provider_id : "未选择（没裁判，群聊不主动接话）");
+      }
+
+      var label = g.current_model_label || CELL_T_NODATA;
+      var sel = document.getElementById("gate3-model");
+      if (sel) {
+        var opt = sel.querySelector('option[value="@current"]');
+        if (opt) opt.textContent = currentOptionText(label);
+      }
+
+      state.snapshot = state.snapshot || {};
+      state.snapshot.model_display = md;
+      state.gate3 = state.gate3 || {};
+      if (typeof g.current_model_label === "string") state.gate3.current_model_label = g.current_model_label;
+      if (typeof g.block_topics === "string") {
+        state.gate3.block_topics = g.block_topics;
+        var blk = document.getElementById("gate3-block");
+        if (blk && document.activeElement !== blk) blk.value = g.block_topics;
+      }
+      if (typeof g.provider_display === "string") state.gate3.provider_display = g.provider_display;
+    } catch (e) { /* 静默失败 */ }
+  }
+
+  function bindAutoRefresh() {
+    var last = 0, everHidden = false;
+    function maybe() {
+      if (document.hidden || !everHidden) return;
+      var now = Date.now();
+      if (now - last < 2000) return;
+      last = now;
+      refreshModelOnly();
+    }
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) { everHidden = true; return; }
+      maybe();
+    });
+    window.addEventListener("focus", maybe);
+  }
+
+  var TOGGLE_NAMES = {
+    "gate": "群聊总闸",
+    "send_rate_enabled": "每分钟条数限制",
+    "group_gap_enabled": "单群插话间隔",
+    "gate3_enabled": "模型判定",
+    "proactive_reply_enabled": "主动接话总开关",
+    "clean_enabled": "清洗总开关",
+    "silent_enabled": "静默时段",
+    "silent_allow_at": "静默时被@仍回复"
+  };
+  function toggleValue(key) {
+    if (key === "gate") return !state.gateOff;
+    if (key === "send_rate_enabled" || key === "group_gap_enabled" || key === "clean_enabled" || key === "silent_enabled" || key === "silent_allow_at") return !!state.config[key];
+    if (key === "gate3_enabled") return !!(state.gate3 || {}).enabled;
+    if (key === "proactive_reply_enabled") return !!(state.proactive || {}).enabled;
+    return false;
+  }
+  function setToggleText(key, val) {
+    var els = document.querySelectorAll('[data-state="' + key + '"]');
+    els.forEach(function (el) {
+      el.textContent = val ? "已开启" : "已关闭";
+      el.className = "toggle-text" + (val ? "" : " off");
+    });
+  }
+  function renderToggles() {
+    var nodes = document.querySelectorAll("[data-toggle]");
+    nodes.forEach(function (n) {
+      var key = n.getAttribute("data-toggle");
+      var val = toggleValue(key);
+      n.checked = val;
+      setToggleText(key, val);
+    });
+  }
+
+  // ---- 群聊总闸生效范围 ----
+  function renderGateScope() {
+    var boxes = document.getElementById("scope-boxes");
+    if (!boxes) return;
+    var ids = String(state.config.gate_group_ids || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+    var seen = state.seenGroups || [];
+    var nameOf = function (id) {
+      for (var i = 0; i < seen.length; i++) if (seen[i].id === id) return seen[i].name || "";
+      return "";
+    };
+    var html = "";
+    if (!ids.length) {
+      html = '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><p>暂无豁免群</p><span class="hint">点击「选择对话来源」添加</span></div>';
+    } else {
+      ids.forEach(function (id) {
+        var nm = nameOf(id);
+        html += '<label class="on"><input type="checkbox" value="' + esc(id) + '" checked>' + esc(nm || ("群" + id)) + "（" + esc(id) + "）</label>";
+      });
+    }
+    boxes.innerHTML = html;
+    updateScopeSaved();
+  }
+
+  function updateScopeSaved() {
+    var el = document.getElementById("scope-saved");
+    if (!el) return;
+    var ids = String(state.config.gate_group_ids || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+    var seen = state.seenGroups || [];
+    if (!ids.length) { el.textContent = "已保存的群：无"; return; }
+    var parts = ids.map(function (id) {
+      var g = seen.find(function (x) { return x.id === id; });
+      return (g && g.name ? g.name : "群" + id) + "（" + id + "）";
+    });
+    el.textContent = "已保存的群：" + parts.join("、");
+  }
+
+  async function saveGateScope() {
+    var ids = [];
+    document.querySelectorAll("#scope-boxes input[type=checkbox]:checked").forEach(function (n) { ids.push(n.value); });
+    var btn = document.getElementById("btn-scope-save");
+    if (btn) btn.disabled = true;
+    try {
+      await bridge.apiPost("console", { action: "save_gate_scope", group_ids: ids.join(",") });
+      state.config.gate_group_ids = ids.join(",");
+      renderGateScope();
+      toast("豁免群已保存，共勾选 " + ids.length + " 个群");
+    } catch (e) {
+      toast("保存失败：" + ((e && e.message) || e), true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  // ---- 状态卡：关键词 + 定时播报 ----
+  function renderStatusCard() {
+    var c = state.config || {};
+    var set = function (id, val) {
+      var el = document.getElementById(id);
+      if (el && document.activeElement !== el) el.value = val == null ? "" : String(val);
+    };
+    set("status-keywords", c.status_keywords || "");
+    set("status-push-times", c.status_push_times || "09:00");
+    var pe = document.getElementById("status-push-enabled");
+    if (pe) pe.checked = !!c.status_push_enabled;
+    var ps = document.getElementById("status-push-state");
+    if (ps) { ps.textContent = "定时播报：" + (c.status_push_enabled ? "已开启" : "已关闭"); ps.className = "toggle-text" + (c.status_push_enabled ? "" : " off"); }
+    renderPushUmos();
+  }
+
+  function pushUmoLabel(umo) {
+    var parts = String(umo || "").split(":");
+    var sess = parts.slice(2).join(":") || String(umo || "");
+    var kind = parts[1] === "GroupMessage" ? "群" : (parts[1] === "FriendMessage" ? "私聊QQ" : (parts[1] || "会话"));
+    var t = (state._sessionTitles || {})[String(umo || "")];
+    return kind + " " + sess + (t ? " · " + t : "");
+  }
+
+  function renderPushUmos() {
+    var boxes = document.getElementById("push-umos-boxes");
+    if (!boxes) return;
+    var umos = String(state.config.status_push_umos || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+    if (!umos.length) {
+      boxes.innerHTML = '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><p>暂未选择目标</p><span class="hint">点击「选择对话来源」设置</span></div>';
+      return;
+    }
+    var html = "";
+    umos.forEach(function (u) {
+      html += '<label class="on"><input type="checkbox" value="' + esc(u) + '" checked>' + esc(pushUmoLabel(u)) + "</label>";
+    });
+    boxes.innerHTML = html;
+  }
+
+  var pickMode = "push";
+  function pickCheckedSet() {
+    var key = pickMode === "gate" ? "gate_group_ids" : "status_push_umos";
+    return String(state.config[key] || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+  function pickLabel(s) {
+    var k = s.kind === "group" ? "群" : (s.kind === "private" ? "私聊QQ" : "会话");
+    var p = s.platform && s.platform !== "default" ? s.platform + " " : "";
+    return p + k + " " + s.id + (s.name ? " · " + s.name : "");
+  }
+  function openPushPick() { pickMode = "push"; openPickModal(); }
+  function openGatePick() { pickMode = "gate"; openPickModal(); }
+
+  async function openPickModal() {
+    var mask = document.getElementById("push-pick-mask");
+    var list = document.getElementById("push-pick-list");
+    var hint = document.getElementById("push-pick-hint");
+    if (!mask || !list) return;
+    if (hint) hint.textContent = pickMode === "gate"
+      ? "来自 AstrBot 会话记录（按最近活跃排序）；总闸豁免只能选群聊，勾选后点「确定」"
+      : "来自 AstrBot 会话记录（按最近活跃排序），勾选后点「确定」";
+    mask.style.display = "flex";
+    list.innerHTML = '<span class="muted">加载中…</span>';
+    try {
+      var r = await bridge.apiPost("console", { action: "list_sessions" });
+      var d = (r && r.data && r.data.sessions) ? r.data : (r || {});
+      var sessions = d.sessions || [];
+      state._sessionTitles = state._sessionTitles || {};
+      var cur = pickCheckedSet();
+      if (!sessions.length) {
+        list.innerHTML = '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg><p>会话库为空</p><span class="hint">机器人聊过天之后再选</span></div>';
+        return;
+      }
+      var html = "";
+      sessions.forEach(function (s) {
+        if (pickMode === "gate" && s.kind !== "group") return;
+        var val = pickMode === "gate" ? s.id : s.umo;
+        if (s.name) state._sessionTitles[s.umo] = s.name;
+        var on = cur.indexOf(val) !== -1;
+        html += '<label class="' + (on ? "on" : "") + '"><input type="checkbox" value="' + esc(val) + '"' + (on ? " checked" : "") + ">" + esc(pickLabel(s)) + "</label>";
+      });
+      if (!html) html = '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/></svg><p>暂无群聊</p><span class="hint">机器人进群聊过天之后再选</span></div>';
+      list.innerHTML = html;
+    } catch (e) {
+      list.innerHTML = '<span class="muted">加载失败：' + esc((e && e.message) || String(e)) + "</span>";
+    }
+  }
+
+  function closePushPick() {
+    var mask = document.getElementById("push-pick-mask");
+    if (mask) mask.style.display = "none";
+  }
+
+  function confirmPushPick() {
+    var sel = [];
+    document.querySelectorAll("#push-pick-list input[type=checkbox]:checked").forEach(function (n) { sel.push(n.value); });
+    if (pickMode === "gate") {
+      state.config.gate_group_ids = sel.join(",");
+      renderGateScope();
+    } else {
+      state.config.status_push_umos = sel.join(",");
+      renderPushUmos();
+    }
+    closePushPick();
+  }
+
+  async function saveStatus() {
+    var umos = [];
+    document.querySelectorAll("#push-umos-boxes input[type=checkbox]:checked").forEach(function (n) { umos.push(n.value); });
+    var payload = {
+      action: "save_status",
+      keywords: String((document.getElementById("status-keywords") || {}).value || ""),
+      push_enabled: !!(document.getElementById("status-push-enabled") || {}).checked,
+      push_times: String((document.getElementById("status-push-times") || {}).value || ""),
+      push_groups: "",
+      push_users: "",
+      push_umos: umos.join(",")
+    };
+    var btn = document.getElementById("btn-status-save");
+    if (btn) btn.disabled = true;
+    try {
+      await bridge.apiPost("console", payload);
+      state.config.status_keywords = payload.keywords;
+      state.config.status_push_enabled = payload.push_enabled;
+      state.config.status_push_times = payload.push_times;
+      state.config.status_push_groups = payload.push_groups;
+      state.config.status_push_users = payload.push_users;
+      state.config.status_push_umos = payload.push_umos;
+      renderStatusCard();
+      toast("状态卡设置已保存");
+    } catch (e) {
+      toast("保存失败：" + ((e && e.message) || e), true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function testStatusPush() {
+    var btn = document.getElementById("btn-status-test");
+    if (btn) btn.disabled = true;
+    try {
+      var r = await bridge.apiPost("console", { action: "status_push_test" });
+      var sent = r && r.data && r.data.sent;
+      toast("测试发送完成，成功 " + (sent == null ? 1 : sent) + " 个会话");
+    } catch (e) {
+      toast("测试失败：" + ((e && e.message) || e), true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function onToggle(ev) {
+    var n = ev.target;
+    if (!n || !n.getAttribute || !n.getAttribute("data-toggle")) return;
+    var key = n.getAttribute("data-toggle");
+    var val = !!n.checked;
+    n.disabled = true;
+    try {
+      await bridge.apiPost("console", { action: "toggle", key: key, value: val });
+      if (key === "gate") state.gateOff = !val;
+      else if (key === "send_rate_enabled" || key === "group_gap_enabled" || key === "silent_enabled" || key === "silent_allow_at" || key === "clean_enabled") state.config[key] = val;
+      else if (key === "gate3_enabled") { state.gate3 = state.gate3 || {}; state.gate3.enabled = val; }
+      else if (key === "proactive_reply_enabled") { state.proactive = state.proactive || {}; state.proactive.enabled = val; }
+      renderToggles();
+      document.querySelectorAll('[data-k="' + key + '"]').forEach(function (field) {
+        if (field.type === "checkbox") field.checked = val;
+      });
+      if (key === "gate") {
+        var gs = document.getElementById("gate-state");
+        if (gs) {
+          gs.textContent = val ? "开启中（群聊正常）" : "已关闭（勾选豁免群照常聊）";
+          gs.className = "gate-state " + (val ? "on" : "off");
+        }
+      }
+      toast(TOGGLE_NAMES[key] + (val ? "已开启" : "已关闭"));
+    } catch (e) {
+      n.checked = !val;
+      renderToggles();
+      toast("保存失败：" + ((e && e.message) || e), true);
+    } finally {
+      n.disabled = false;
+    }
+  }
+
+  // ===== 主题系统增强 =====
+  function applyThemePreset(key) {
+    var preset = THEME_PRESETS[key];
+    if (!preset) return;
+    var isDark = key === "system" ? (window.matchMedia("(prefers-color-scheme: dark)").matches) : false;
+    var colors = key === "system" ? null : (isDark ? preset.dark : preset.light);
+    var root = document.documentElement;
+    if (colors) {
+      Object.keys(colors).forEach(function (k) {
+        root.style.setProperty("--" + k, colors[k]);
+      });
+      root.style.setProperty("--brand", colors.brand);
+      root.style.setProperty("--ok", colors.ok);
+      root.style.setProperty("--bad", colors.bad);
+    } else {
+      // system: 清除内联样式，回到 CSS 媒体查询
+      ["bg","card","line","txt","sub","brand","ok","bad","chip","hover"].forEach(function (k) {
+        root.style.removeProperty("--" + k);
+      });
+    }
+    if (key !== "system") {
+      root.setAttribute("data-theme", isDark ? "dark" : "light");
+    } else {
+      root.removeAttribute("data-theme");
+    }
+    // 更新菜单激活态
+    document.querySelectorAll(".theme-option").forEach(function (opt) {
+      opt.classList.toggle("active", opt.getAttribute("data-theme") === key);
+    });
+    try { localStorage.setItem(THEME_KEY, key); } catch (e) {}
+  }
+
+  function initTheme() {
+    var saved = "system";
+    try { saved = localStorage.getItem(THEME_KEY) || "system"; } catch (e) {}
+    applyThemePreset(saved);
+    // 系统主题变化监听
+    if (window.matchMedia) {
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
+        var cur = localStorage.getItem(THEME_KEY);
+        if (cur === "system" || !cur) applyThemePreset("system");
+      });
+    }
+    // 菜单点击
+    document.querySelectorAll(".theme-option").forEach(function (opt) {
+      opt.addEventListener("click", function () {
+        applyThemePreset(this.getAttribute("data-theme"));
+        closeThemeMenu();
+      });
+    });
+    // 按钮切换菜单
+    var btn = document.getElementById("btn-theme");
+    var menu = document.getElementById("theme-menu");
+    if (btn && menu) {
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        menu.classList.toggle("open");
+        btn.setAttribute("aria-expanded", menu.classList.contains("open") ? "true" : "false");
+      });
+      document.addEventListener("click", function (e) {
+        if (!menu.contains(e.target) && e.target !== btn) closeThemeMenu();
+      });
+    }
+    function closeThemeMenu() {
+      var menu = document.getElementById("theme-menu");
+      var btn = document.getElementById("btn-theme");
+      if (menu) menu.classList.remove("open");
+      if (btn) btn.setAttribute("aria-expanded", "false");
+    }
+  }
+
+  // ===== 搜索/高亮 =====
+  var currentSearchQuery = "";
+  function applySearchFilter(query) {
+    currentSearchQuery = (query || "").trim().toLowerCase();
+    var input = document.getElementById("search-input");
+    var box = document.getElementById("search-box");
+    if (input) input.value = query || "";
+    if (box) box.classList.toggle("has-text", !!currentSearchQuery);
+    // 过滤所有 .item 和 .toggle-row
+    var items = document.querySelectorAll(".item, .toggle-row");
+    items.forEach(function (el) {
+      if (!currentSearchQuery) {
+        el.classList.remove("hidden", "highlight");
+        return;
+      }
+      var text = (el.textContent || "").toLowerCase();
+      var match = text.indexOf(currentSearchQuery) !== -1;
+      el.classList.toggle("hidden", !match);
+      el.classList.toggle("highlight", match);
+    });
+    // 过滤 .mini-card：如果内部没有可见 item 则隐藏整卡
+    // 跳过用户主动折叠的卡，避免搜索/自动刷新把折叠状态冲掉
+    document.querySelectorAll(".mini-card").forEach(function (card) {
+      if (card.dataset.zCollapsed === "1") return;
+      var visible = card.querySelectorAll(".item:not(.hidden), .toggle-row:not(.hidden)").length > 0;
+      card.style.display = visible ? "" : "none";
+    });
+    // 过滤 check-list 标签
+    document.querySelectorAll(".check-list label").forEach(function (label) {
+      var text = (label.textContent || "").toLowerCase();
+      var match = !currentSearchQuery || text.indexOf(currentSearchQuery) !== -1;
+      label.style.display = match ? "inline-flex" : "none";
+    });
+  }
+  function bindSearch() {
+    var input = document.getElementById("search-input");
+    var clearBtn = document.getElementById("search-clear");
+    if (!input) return;
+    input.addEventListener("input", function () {
+      applySearchFilter(this.value);
+    });
+    if (clearBtn) {
+      clearBtn.addEventListener("click", function () {
+        input.value = "";
+        applySearchFilter("");
+        input.focus();
+      });
+    }
+    // 键盘快捷键 / 聚焦搜索
+    document.addEventListener("keydown", function (e) {
+      if ((e.key === "/" || e.key === "?") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        var target = e.target;
+        if (target.tagName !== "INPUT" && target.tagName !== "TEXTAREA" && target.tagName !== "SELECT" && !target.isContentEditable) {
+          e.preventDefault();
+          input.focus();
+          input.select();
+        }
+      }
+    });
+  }
+
+  // ===== 配置导入/导出 =====
+  async function exportConfig() {
+    try {
+      var data = {
+        version: state.version,
+        config: state.config,
+        gate3: state.gate3,
+        proactive: state.proactive,
+        timestamp: Date.now()
+      };
+      var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "zhiyu-config-" + new Date().toISOString().slice(0, 10) + ".json";
+      a.click();
+      URL.revokeObjectURL(url);
+      toast("配置已导出");
+    } catch (e) {
+      toast("导出失败：" + ((e && e.message) || e), true);
+    }
+  }
+  function importConfig() {
+    var fileInput = document.getElementById("import-file");
+    if (fileInput) fileInput.click();
+  }
+  function handleImport(file) {
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      try {
+        var data = JSON.parse(e.target.result);
+        if (data.config) {
+          state.config = { ...state.config, ...data.config };
+        }
+        if (data.gate3) state.gate3 = { ...state.gate3, ...data.gate3 };
+        if (data.proactive) state.proactive = { ...state.proactive, ...data.proactive };
+        renderForm();
+        renderItems("gate-rate", RATE_ITEMS);
+        renderItems("gate-gap", GAP_ITEMS);
+        renderSilent();
+        renderGate3();
+        renderToggles();
+        renderGateScope();
+        renderStatusCard();
+        applySearchFilter(currentSearchQuery);
+        toast("配置已导入（点击保存按钮写入后端）");
+      } catch (err) {
+        toast("导入失败：文件格式错误", true);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // ===== 键盘快捷键 =====
+  function bindKeyboardShortcuts() {
+    document.addEventListener("keydown", function (e) {
+      // Ctrl/Cmd+S 保存
+      if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+        e.preventDefault();
+        var btn = document.getElementById("btn-save");
+        if (btn && !btn.disabled) btn.click();
+      }
+      // Ctrl/Cmd+R 刷新（阻止浏览器默认刷新）
+      if ((e.ctrlKey || e.metaKey) && e.key === "r") {
+        e.preventDefault();
+        refresh();
+      }
+      // Esc 关闭弹窗
+      if (e.key === "Escape") {
+        var mask = document.getElementById("push-pick-mask");
+        if (mask && mask.style.display === "flex") closePushPick();
+        closeThemeMenu();
+      }
+    });
+  }
+
+  async function save() {
+    var btn = document.getElementById("btn-save");
+    if (!btn) return;
+    btn.disabled = true;
+    try {
+      await bridge.apiPost("console", { action: "save_config", config: collectForm() });
+      toast("配置已保存并生效");
+      await refresh();
+    } catch (e) {
+      toast("保存失败：" + ((e && e.message) || e), true);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ---- Tab 标签页切换 ----
+  var TAB_KEYS = ["control", "status", "general"];
+  var TAB_STORAGE = "zhiyu_console_tab";
+  function switchTab(name) {
+    if (TAB_KEYS.indexOf(name) < 0) return;
+    TAB_KEYS.forEach(function (t) {
+      var panel = document.getElementById("tab-" + t);
+      var btns = document.querySelectorAll('.tab[data-tab="' + t + '"]');
+      if (t === name) {
+        if (panel) panel.classList.add("active");
+        btns.forEach(function (b) { b.classList.add("active"); b.setAttribute("aria-selected", "true"); });
+      } else {
+        if (panel) panel.classList.remove("active");
+        btns.forEach(function (b) { b.classList.remove("active"); b.setAttribute("aria-selected", "false"); });
+      }
+    });
+    try { localStorage.setItem(TAB_STORAGE, name); } catch (e) {}
+  }
+  function restoreTab() {
+    var saved = null;
+    try { saved = localStorage.getItem(TAB_STORAGE); } catch (e) {}
+    if (saved && TAB_KEYS.indexOf(saved) >= 0) switchTab(saved);
+    else switchTab("control");
+  }
+  function bindTabs() {
+    var bars = [document.getElementById("tab-bar"), document.getElementById("tab-bar-bottom")];
+    bars.forEach(function (bar) {
+      if (!bar) return;
+      bar.addEventListener("click", function (e) {
+        var btn = e.target.closest ? e.target.closest(".tab") : null;
+        if (!btn) return;
+        var name = btn.getAttribute("data-tab");
+        if (name) switchTab(name);
+      });
+    });
+  }
+
+  function bind() {
+    document.getElementById("btn-refresh").addEventListener("click", refresh);
+    document.getElementById("btn-save").addEventListener("click", save);
+    document.getElementById("btn-reset").addEventListener("click", refresh);
+    document.getElementById("btn-export").addEventListener("click", exportConfig);
+    document.getElementById("btn-import").addEventListener("click", importConfig);
+    document.getElementById("import-file").addEventListener("change", function (e) {
+      if (e.target.files[0]) handleImport(e.target.files[0]);
+      e.target.value = "";
+    });
+    var g3btn = document.getElementById("btn-gate3-save");
+    if (g3btn) g3btn.addEventListener("click", saveGate3);
+    var sbtn = document.getElementById("btn-scope-save");
+    if (sbtn) sbtn.addEventListener("click", saveGateScope);
+    var stbtn = document.getElementById("btn-status-save");
+    if (stbtn) stbtn.addEventListener("click", saveStatus);
+    var ttbtn = document.getElementById("btn-status-test");
+    if (ttbtn) ttbtn.addEventListener("click", testStatusPush);
+    var pkbtn = document.getElementById("btn-push-pick");
+    if (pkbtn) pkbtn.addEventListener("click", openPushPick);
+    var gpkbtn = document.getElementById("btn-gate-pick");
+    if (gpkbtn) gpkbtn.addEventListener("click", openGatePick);
+    var pokbtn = document.getElementById("btn-push-pick-ok");
+    if (pokbtn) pokbtn.addEventListener("click", confirmPushPick);
+    var pcxbtn = document.getElementById("btn-push-pick-cancel");
+    if (pcxbtn) pcxbtn.addEventListener("click", closePushPick);
+    document.addEventListener("change", onToggle);
+    // 勾选开关时，旁边的「开/关」文字立即跟着变
+    document.addEventListener("change", function (ev) {
+      var n = ev.target;
+      if (n && n.getAttribute && n.getAttribute("data-t") === "bool") {
+        var box = n.closest ? n.closest(".switch-inline") : null;
+        var s = box && box.querySelector(".muted");
+        if (s) s.textContent = n.checked ? "开" : "关";
+      }
+    });
+    bindAutoRefresh();
+    bindTabs();
+    initTheme();
+    bindSearch();
+    bindKeyboardShortcuts();
+    bindCollapseToggle();
+  }
+
+  function findSdkUrl() {
+    var tags = document.querySelectorAll("script[src]");
+    for (var i = 0; i < tags.length; i++) {
+      if (tags[i].src.indexOf("bridge-sdk") !== -1) return tags[i].src;
+    }
+    return null;
+  }
+
+  function loadScript(url) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = url;
+      s.onload = function () { resolve(); };
+      s.onerror = function () { reject(new Error("bridge-sdk 脚本加载失败（网络/权限/403）")); };
+      document.head.appendChild(s);
+    });
+  }
+
+  async function ensureBridge() {
+    if (window.AstrBotPluginView || window.AstrBotPluginPage) {
+      bridge = window.AstrBotPluginView || window.AstrBotPluginPage;
+      return;
+    }
+    var url = findSdkUrl();
+    if (!url) throw new Error("页面上没有 bridge-sdk 标签，框架可能未注入桥接脚本");
+    var errs = [];
+    function onErr(e) { errs.push(String((e && e.message) || e)); }
+    window.addEventListener("error", onErr);
+    try {
+      await loadScript(url);
+    } finally {
+      window.removeEventListener("error", onErr);
+    }
+    if (!window.AstrBotPluginView && !window.AstrBotPluginPage) {
+      throw new Error("bridge-sdk 已重新加载但仍未定义 bridge 对象" +
+        (errs.length ? "；页面错误: " + errs.join(" | ") : "（脚本执行出错）"));
+    }
+    bridge = window.AstrBotPluginView || window.AstrBotPluginPage;
+  }
+
+  var AUTO_REFRESH_MS = 30000;
+  var autoRefreshTimer = null;
+  function startAutoRefresh() {
+    if (autoRefreshTimer) return;
+    autoRefreshTimer = setInterval(function () {
+      if (document.hidden) return;
+      refresh();
+    }, AUTO_REFRESH_MS);
+  }
+
+  function boot() {
+    // 初始显示骨架屏
+    renderStatsSkeleton();
+    ensureBridge().then(function () {
+      diag("");
+      bind();
+      var ready = bridge.ready();
+      var timeout = new Promise(function (_, reject) {
+        setTimeout(function () { reject(new Error("6 秒内未收到宿主 context（bridge.ready 未完成）")); }, 6000);
+      });
+      return Promise.race([ready, timeout]);
+    }).then(function () {
+      diag("");
+      refresh();
+      restoreTab();
+      startAutoRefresh();
+    }).catch(function (e) {
+      diag((e && e.message) || String(e), true);
+      try { bind(); } catch (_) {}
+    });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
+</script>
+</body>
+</html>
